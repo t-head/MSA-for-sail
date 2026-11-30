@@ -680,7 +680,7 @@ struct Sm80FmhaLoadAiu
         if (kv_tile_index >= params.kv_block_num) return;
         int blk = __ldg(&params.kv_block_indexes[kv_block_offset + kv_tile_index]);
         if (blk < 0) return;
-        int stride_page = get<3>(params.layout_K.stride());
+        const int64_t stride_page = get<3>(params.layout_K.stride());
         page_ptr = params.ptr_K + blk * stride_page
                    + kv_head_idx * get<2>(params.layout_K.stride());
       } else {
@@ -706,7 +706,7 @@ struct Sm80FmhaLoadAiu
                                 _KV_INDICES_SZ(params))
               : page_for_lookup;
         }
-        int stride_page = get<3>(params.layout_K.stride());
+        const int64_t stride_page = get<3>(params.layout_K.stride());
         page_ptr = params.ptr_K + phys_page * stride_page
                    + kv_head_idx * get<2>(params.layout_K.stride());
       }
@@ -790,7 +790,7 @@ struct Sm80FmhaLoadAiu
         if (kv_tile_index >= params.kv_block_num) return;
         int blk = __ldg(&params.kv_block_indexes[kv_block_offset + kv_tile_index]);
         if (blk < 0) return;
-        int stride_page = get<3>(params.layout_V.stride());
+        const int64_t stride_page = get<3>(params.layout_V.stride());
         page_ptr = params.ptr_V + blk * stride_page
                    + kv_head_idx * get<2>(params.layout_V.stride());
       } else {
@@ -809,7 +809,7 @@ struct Sm80FmhaLoadAiu
             ? KV_INDICES_LOAD(params.kv_indices, kv_page_start + page_for_lookup,
                               _KV_INDICES_SZ(params))
             : page_for_lookup;
-        int stride_page = get<3>(params.layout_V.stride());
+        const int64_t stride_page = get<3>(params.layout_V.stride());
         page_ptr = params.ptr_V + phys_page * stride_page
                    + kv_head_idx * get<2>(params.layout_V.stride());
       }
