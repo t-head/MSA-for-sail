@@ -157,8 +157,8 @@ __device__ __forceinline__ void load_scores_vec(
       const uint2 raw = *reinterpret_cast<const uint2*>(scores + base);
       const __ppu_bfloat162 lo = *reinterpret_cast<const __ppu_bfloat162*>(&raw.x);
       const __ppu_bfloat162 hi = *reinterpret_cast<const __ppu_bfloat162*>(&raw.y);
-      const float2 f0 = __bfloat1622float2(lo);
-      const float2 f1 = __bfloat1622float2(hi);
+      const float2 f0 = MSA_BF1622FLOAT2(lo);
+      const float2 f1 = MSA_BF1622FLOAT2(hi);
       local[v][0] = f0.x; local[v][1] = f0.y;
       local[v][2] = f1.x; local[v][3] = f1.y;
     } else {

@@ -18,10 +18,10 @@ namespace sparse {
 __device__ __forceinline__ void load_partial8(
     const __ppu_bfloat16* src, float2 o[4]) {
   uint4 raw = *reinterpret_cast<const uint4*>(src);
-  o[0] = __bfloat1622float2(*reinterpret_cast<const __ppu_bfloat162*>(&raw.x));
-  o[1] = __bfloat1622float2(*reinterpret_cast<const __ppu_bfloat162*>(&raw.y));
-  o[2] = __bfloat1622float2(*reinterpret_cast<const __ppu_bfloat162*>(&raw.z));
-  o[3] = __bfloat1622float2(*reinterpret_cast<const __ppu_bfloat162*>(&raw.w));
+  o[0] = MSA_BF1622FLOAT2(*reinterpret_cast<const __ppu_bfloat162*>(&raw.x));
+  o[1] = MSA_BF1622FLOAT2(*reinterpret_cast<const __ppu_bfloat162*>(&raw.y));
+  o[2] = MSA_BF1622FLOAT2(*reinterpret_cast<const __ppu_bfloat162*>(&raw.z));
+  o[3] = MSA_BF1622FLOAT2(*reinterpret_cast<const __ppu_bfloat162*>(&raw.w));
 }
 
 template <int kHeadDim>
@@ -105,13 +105,13 @@ __global__ void sparse_fmha_combine_kernel(SparseCombineParams params) {
 #pragma unroll
     for (int j = 0; j < 4; j += 4) {
       *reinterpret_cast<__ppu_bfloat162*>(&out[j / 4].x) =
-          __float22bfloat162_rn(make_float2(acc[j].x * inv_w, acc[j].y * inv_w));
+          MSA_FLOAT22BF162_RN(make_float2(acc[j].x * inv_w, acc[j].y * inv_w));
       *reinterpret_cast<__ppu_bfloat162*>(&out[j / 4].y) =
-          __float22bfloat162_rn(make_float2(acc[j + 1].x * inv_w, acc[j + 1].y * inv_w));
+          MSA_FLOAT22BF162_RN(make_float2(acc[j + 1].x * inv_w, acc[j + 1].y * inv_w));
       *reinterpret_cast<__ppu_bfloat162*>(&out[j / 4].z) =
-          __float22bfloat162_rn(make_float2(acc[j + 2].x * inv_w, acc[j + 2].y * inv_w));
+          MSA_FLOAT22BF162_RN(make_float2(acc[j + 2].x * inv_w, acc[j + 2].y * inv_w));
       *reinterpret_cast<__ppu_bfloat162*>(&out[j / 4].w) =
-          __float22bfloat162_rn(make_float2(acc[j + 3].x * inv_w, acc[j + 3].y * inv_w));
+          MSA_FLOAT22BF162_RN(make_float2(acc[j + 3].x * inv_w, acc[j + 3].y * inv_w));
     }
     *reinterpret_cast<uint4*>(params.ptr_O + out_o_off) = out[0];
     if (lane == 0) {

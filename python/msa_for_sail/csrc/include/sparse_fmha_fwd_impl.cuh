@@ -188,11 +188,11 @@ using TiledMmaO = TiledMmaPV<Element, kNWarps>;
 #endif
 
 __device__ __forceinline__ void store_partial_pair(ppu_bfloat16* dst, float a, float b) {
-  *reinterpret_cast<__ppu_bfloat162*>(dst) = __float22bfloat162_rn(make_float2(a, b));
+  *reinterpret_cast<__ppu_bfloat162*>(dst) = MSA_FLOAT22BF162_RN(make_float2(a, b));
 }
 
 __device__ __forceinline__ void store_partial_one(ppu_bfloat16* dst, float a) {
-  *dst = __float2bfloat16_rn(a);
+  *dst = MSA_FLOAT2BF16_RN(a);
 }
 
 template <int kQpk, int kTileM>

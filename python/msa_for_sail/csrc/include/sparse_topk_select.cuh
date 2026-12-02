@@ -56,7 +56,12 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#if MSA_PPU_HAS_SDK_23_API
+#include <sail/cub/cub.cuh>
+namespace cub = ::sail::cub;
+#else
 #include <cub/cub.cuh>
+#endif
 #include <type_traits>
 #include "topk_bf16.cuh"
 
@@ -203,7 +208,7 @@ __device__ __forceinline__ uint32_t float_to_ord(float f) {
 // every genuine key (ord(-inf) == 0x007F > 0) — the warp/streaming kernels
 // below work unchanged on bf16.
 __device__ __forceinline__ uint32_t float_to_ord(__ppu_bfloat16 v) {
-  const uint32_t bits = static_cast<uint32_t>(__bfloat16_as_ushort(v));
+  const uint32_t bits = static_cast<uint32_t>(MSA_BF16_AS_USHORT(v));
   return (bits & 0x8000u) ? (~bits & 0xFFFFu) : (bits | 0x8000u);
 }
 
@@ -403,7 +408,7 @@ __device__ __forceinline__ DataType forced_max_score() {
   if constexpr (std::is_same_v<DataType, float>) {
     return FLT_MAX;
   } else {
-    return __ushort_as_bfloat16(static_cast<uint16_t>(0x7F80u));  // +inf for bf16
+    return MSA_USHORT_AS_BF16(static_cast<uint16_t>(0x7F80u));  // +inf for bf16
   }
 }
 
@@ -501,10 +506,10 @@ __global__ void __launch_bounds__(TILE * TILE / 4) SparseTopKTransposeXorKernel(
     const PackType v = *in_pack;
     DataType e0, e1, e2, e3;
     if constexpr (std::is_same_v<DataType, __ppu_bfloat16>) {
-      e0 = __ushort_as_bfloat16(static_cast<uint16_t>(v.x & 0xFFFFu));
-      e1 = __ushort_as_bfloat16(static_cast<uint16_t>(v.x >> 16));
-      e2 = __ushort_as_bfloat16(static_cast<uint16_t>(v.y & 0xFFFFu));
-      e3 = __ushort_as_bfloat16(static_cast<uint16_t>(v.y >> 16));
+      e0 = MSA_USHORT_AS_BF16(static_cast<uint16_t>(v.x & 0xFFFFu));
+      e1 = MSA_USHORT_AS_BF16(static_cast<uint16_t>(v.x >> 16));
+      e2 = MSA_USHORT_AS_BF16(static_cast<uint16_t>(v.y & 0xFFFFu));
+      e3 = MSA_USHORT_AS_BF16(static_cast<uint16_t>(v.y >> 16));
     } else {
       e0 = v.x; e1 = v.y; e2 = v.z; e3 = v.w;
     }
@@ -538,10 +543,10 @@ __global__ void __launch_bounds__(TILE * TILE / 4) SparseTopKTransposeXorKernel(
 
     PackType out_v;
     if constexpr (std::is_same_v<DataType, __ppu_bfloat16>){
-      out_v.x = static_cast<uint32_t>(__bfloat16_as_ushort(v0)) |
-                (static_cast<uint32_t>(__bfloat16_as_ushort(v1)) << 16);
-      out_v.y = static_cast<uint32_t>(__bfloat16_as_ushort(v2)) |
-                (static_cast<uint32_t>(__bfloat16_as_ushort(v3)) << 16);
+      out_v.x = static_cast<uint32_t>(MSA_BF16_AS_USHORT(v0)) |
+                (static_cast<uint32_t>(MSA_BF16_AS_USHORT(v1)) << 16);
+      out_v.y = static_cast<uint32_t>(MSA_BF16_AS_USHORT(v2)) |
+                (static_cast<uint32_t>(MSA_BF16_AS_USHORT(v3)) << 16);
     }else{
       out_v = make_float4(v0, v1, v2, v3);
     }

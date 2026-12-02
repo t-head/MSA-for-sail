@@ -16,8 +16,14 @@
  * limitations under the License.
  */
 #pragma once
+#if MSA_PPU_HAS_SDK_23_API
+#include <sail/cub/block/block_scan.cuh>
+#include <sail/cub/block/block_radix_sort.cuh>
+namespace cub = ::sail::cub;
+#else
 #include <cub/block/block_scan.cuh>
 #include <cub/block/block_radix_sort.cuh>
+#endif
 #include "utils.cuh"
 
 namespace flashinfer {

@@ -250,7 +250,7 @@ __device__ void fast_dequant_f8f16x4(uint32_t* input, uint2* output) {
       *(half2*)&(output->y) = __hmul2(*reinterpret_cast<const half2*>(&Out2), bias_reg);
     } else {
       constexpr uint32_t BIAS = (BIAS_OFFSET + 127) << 23;
-      const ppu_bfloat162 bias_reg = __float2bfloat162_rn(*reinterpret_cast<const float*>(&BIAS));
+      const ppu_bfloat162 bias_reg = MSA_FLOAT2BF162_RN(*reinterpret_cast<const float*>(&BIAS));
       // Convert to bfloat162 and apply bias
       *(ppu_bfloat162*)&(output->x) =
           __hmul2(*reinterpret_cast<const ppu_bfloat162*>(&Out1), bias_reg);
@@ -425,7 +425,7 @@ struct vec_cast<float, ppu_bfloat16> {
     } else {
 #pragma unroll
       for (size_t i = 0; i < vec_size / 2; ++i) {
-        ((float2*)dst)[i] = __bfloat1622float2(((ppu_bfloat162*)src)[i]);
+        ((float2*)dst)[i] = MSA_BF1622FLOAT2(((ppu_bfloat162*)src)[i]);
       }
     }
   }
@@ -440,7 +440,7 @@ struct vec_cast<ppu_bfloat16, float> {
     } else {
 #pragma unroll
       for (size_t i = 0; i < vec_size / 2; ++i) {
-        ((ppu_bfloat162*)dst)[i] = __float22bfloat162_rn(((float2*)src)[i]);
+        ((ppu_bfloat162*)dst)[i] = MSA_FLOAT22BF162_RN(((float2*)src)[i]);
       }
     }
   }
@@ -1502,7 +1502,7 @@ struct vec_t<ppu_bfloat16, 2> {
 };
 
 FLASHINFER_INLINE void vec_t<ppu_bfloat16, 2>::fill(ppu_bfloat16 val) {
-  data = make_bfloat162(val, val);
+  data = MSA_MAKE_BF162(val, val);
 }
 
 FLASHINFER_INLINE void vec_t<ppu_bfloat16, 2>::load(const ppu_bfloat16* ptr) {
@@ -1547,8 +1547,8 @@ struct vec_t<ppu_bfloat16, 4> {
 };
 
 FLASHINFER_INLINE void vec_t<ppu_bfloat16, 4>::fill(ppu_bfloat16 val) {
-  *(ppu_bfloat162*)(&data.x) = make_bfloat162(val, val);
-  *(ppu_bfloat162*)(&data.y) = make_bfloat162(val, val);
+  *(ppu_bfloat162*)(&data.x) = MSA_MAKE_BF162(val, val);
+  *(ppu_bfloat162*)(&data.y) = MSA_MAKE_BF162(val, val);
 }
 
 FLASHINFER_INLINE void vec_t<ppu_bfloat16, 4>::load(const ppu_bfloat16* ptr) {
@@ -1578,10 +1578,10 @@ struct vec_t<ppu_bfloat16, vec_size> {
   FLASHINFER_INLINE void fill(ppu_bfloat16 val) {
 #pragma unroll
     for (size_t i = 0; i < vec_size / 8; ++i) {
-      *(ppu_bfloat162*)(&(data[i].x)) = make_bfloat162(val, val);
-      *(ppu_bfloat162*)(&(data[i].y)) = make_bfloat162(val, val);
-      *(ppu_bfloat162*)(&(data[i].z)) = make_bfloat162(val, val);
-      *(ppu_bfloat162*)(&(data[i].w)) = make_bfloat162(val, val);
+      *(ppu_bfloat162*)(&(data[i].x)) = MSA_MAKE_BF162(val, val);
+      *(ppu_bfloat162*)(&(data[i].y)) = MSA_MAKE_BF162(val, val);
+      *(ppu_bfloat162*)(&(data[i].z)) = MSA_MAKE_BF162(val, val);
+      *(ppu_bfloat162*)(&(data[i].w)) = MSA_MAKE_BF162(val, val);
     }
   }
   FLASHINFER_INLINE void load(const ppu_bfloat16* ptr) {
