@@ -1735,8 +1735,12 @@ def fmha_sail(
         ``torch.bfloat16``, and ``torch.float8_e4m3fn`` (OnlyScore/Sparse).
         The head dim must be 128.
     k : torch.Tensor
-        Dense layout ``[total_kv_len, num_kv_heads, head_dim]`` or paged layout
-        ``[total_pages, num_kv_heads, page_size, head_dim]``.
+        Dense layout ``[total_kv_len, num_kv_heads, head_dim]`` or paged HND/NHD
+        layout ``[total_pages, num_kv_heads, page_size, head_dim]`` /
+        ``[total_pages, page_size, num_kv_heads, head_dim]``. CSR sparse prefill
+        also accepts strided flat and paged views, including
+        ``kv.split(head_dim, dim=-1)``, when the last axis is dense and the
+        remaining strides are positive and 16B-aligned.
     v : torch.Tensor
         Same layout as ``k``.  The output head dimension follows ``v.shape[-1]``.
     plan_info : tuple

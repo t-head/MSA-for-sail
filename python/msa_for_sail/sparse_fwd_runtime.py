@@ -180,8 +180,6 @@ def sparse_fmha_plan(
         raise ValueError(f"topk must be in {_SUPPORTED_TOPK}, got {topk}")
     if max_seqlen_q >= (1 << 24):
         raise ValueError(f"max_seqlen_q must be < 2^24, got {max_seqlen_q}")
-    if not (K.is_contiguous() and V.is_contiguous()):
-        raise ValueError("K, V must be contiguous")
     if Q.dim() != 3 or Q.stride(-1) != 1:
         raise ValueError(
             "Q must be 3D with a dense last axis (stride(-1)==1), got shape "
@@ -219,7 +217,7 @@ def sparse_fmha_plan(
             raise ValueError(
                 f"paged K and V must share a shape, got K={tuple(K.shape)} "
                 f"V={tuple(V.shape)}")
-        _, k_heads = _detect_paged_kv_layout(K.shape, page_size)
+        kv_is_nhd, k_heads = _detect_paged_kv_layout(K.shape, page_size)
         if k_heads != num_heads_kv:
             raise ValueError(
                 f"paged K has {k_heads} KV heads but num_heads_kv="
@@ -228,6 +226,7 @@ def sparse_fmha_plan(
         if K.size(3) != head_dim:
             raise ValueError(
                 f"paged K/V last dim ({K.size(3)}) != head_dim ({head_dim})")
+        token_axis = 1 if kv_is_nhd else 2
         if kv_indices is None or kv_page_indptr is None:
             raise ValueError("paged mode requires kv_indices and kv_page_indptr")
         if kv_indices.dtype != torch.int32:
@@ -235,10 +234,36 @@ def sparse_fmha_plan(
         if kv_page_indptr.dtype != torch.int32:
             raise TypeError("kv_page_indptr must be int32")
     else:
+        if K.dim() != 3 or V.dim() != 3:
+            raise ValueError(
+                f"flat K/V must be 3D [total_kv_len, Hkv, D], got "
+                f"K={tuple(K.shape)} V={tuple(V.shape)}")
+        token_axis = 0
         if kv_indices is None:
             kv_indices = torch.zeros(1, dtype=torch.int32, device=Q.device)
         if kv_page_indptr is None:
             kv_page_indptr = torch.zeros(1, dtype=torch.int32, device=Q.device)
+
+    for name, tensor in (("K", K), ("V", V)):
+        if tensor.stride(-1) != 1:
+            raise ValueError(
+                f"{name} head_dim must be contiguous (stride(-1)==1), "
+                f"got strides {tensor.stride()}")
+        if any(stride <= 0 for stride in tensor.stride()[:-1]):
+            raise ValueError(
+                f"{name} non-head_dim strides must be positive, "
+                f"got {tensor.stride()}")
+        align = 16 // tensor.element_size()
+        if any(stride % align for stride in tensor.stride()[:-1]):
+            raise ValueError(
+                f"{name} non-head_dim strides must be 16B-aligned, "
+                f"got {tensor.stride()} with element_size={tensor.element_size()}")
+        if tensor.data_ptr() % 16:
+            raise ValueError(f"{name} base pointer must be 16B-aligned")
+        if tensor.stride(token_axis) > (1 << 31) - 1:
+            raise ValueError(
+                f"{name} token stride must fit in int32 for the AIU "
+                f"descriptor, got {tensor.stride(token_axis)}")
 
     batch = cu_seqlens_q.size(0) - 1
     if seqused_k is not None:

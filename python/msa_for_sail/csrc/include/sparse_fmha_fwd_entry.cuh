@@ -188,7 +188,34 @@ void sparse_fmha_fwd_forward(SPARSE_FWD_ENTRY_PARAMS) {
         << V.size(2) << ", " << V.size(3)
         << ") must match K shape (" << K.size(0) << ", " << K.size(1) << ", "
         << K.size(2) << ", " << K.size(3) << ")";
+  } else {
+    CHECK_DIM(3, K);
+    CHECK_DIM(3, V);
   }
+  TVM_FFI_ICHECK_EQ(K.stride(-1), 1)
+      << "K head_dim must be contiguous, got stride " << K.stride(-1);
+  TVM_FFI_ICHECK_EQ(V.stride(-1), 1)
+      << "V head_dim must be contiguous, got stride " << V.stride(-1);
+
+  const int64_t k_stride_page = is_paged ? K.stride(0) : 0;
+  const int64_t k_stride_token =
+      is_paged ? K.stride(kv_is_nhd ? 1 : 2) : K.stride(0);
+  const int64_t k_stride_head =
+      is_paged ? K.stride(kv_is_nhd ? 2 : 1) : K.stride(1);
+  const int64_t v_stride_page = is_paged ? V.stride(0) : 0;
+  const int64_t v_stride_token =
+      is_paged ? V.stride(kv_is_nhd ? 1 : 2) : V.stride(0);
+  const int64_t v_stride_head =
+      is_paged ? V.stride(kv_is_nhd ? 2 : 1) : V.stride(1);
+  TVM_FFI_ICHECK(k_stride_token > 0 && k_stride_head > 0 &&
+                 v_stride_token > 0 && v_stride_head > 0)
+      << "K/V token/head strides must be positive";
+  TVM_FFI_ICHECK(!is_paged || (k_stride_page > 0 && v_stride_page > 0))
+      << "paged K/V page strides must be positive";
+  TVM_FFI_ICHECK(k_stride_token <= std::numeric_limits<int>::max() &&
+                 v_stride_token <= std::numeric_limits<int>::max())
+      << "K/V token strides must fit in int for the AIU descriptor, got ("
+      << k_stride_token << ", " << v_stride_token << ")";
 
   int64_t head_dim = 128;
   int64_t num_heads_q = Q.size(1);
@@ -220,11 +247,29 @@ void sparse_fmha_fwd_forward(SPARSE_FWD_ENTRY_PARAMS) {
         (Q.stride(1) * static_cast<int64_t>(sizeof(Element))) % 16, 0)
         << "Q head stride must be 16B aligned for the vectorized Q gather, got "
         << Q.stride(1) << " elements of " << sizeof(Element) << "B";
+    auto check_kv_stride_alignment = [&](int64_t stride, const char* name) {
+      if (stride == 0) return;
+      TVM_FFI_ICHECK_EQ(stride % (16 / sizeof(Element)), 0)
+          << name << " must be 16B aligned for vectorized K/V loads, got "
+          << stride << " elements of " << sizeof(Element) << "B";
+    };
+    check_kv_stride_alignment(k_stride_page, "K page stride");
+    check_kv_stride_alignment(k_stride_token, "K token stride");
+    check_kv_stride_alignment(k_stride_head, "K head stride");
+    check_kv_stride_alignment(v_stride_page, "V page stride");
+    check_kv_stride_alignment(v_stride_token, "V token stride");
+    check_kv_stride_alignment(v_stride_head, "V head stride");
     params.ptr_Q = static_cast<const Element*>(Q.data_ptr());
     params.q_stride_n = Q.stride(0);
     params.q_stride_h = Q.stride(1);
     params.ptr_K = static_cast<const Element*>(K.data_ptr());
     params.ptr_V = static_cast<const Element*>(V.data_ptr());
+    params.k_stride_page = k_stride_page;
+    params.k_stride_token = k_stride_token;
+    params.k_stride_head = k_stride_head;
+    params.v_stride_page = v_stride_page;
+    params.v_stride_token = v_stride_token;
+    params.v_stride_head = v_stride_head;
     params.k2q_row_ptr = static_cast<const int32_t*>(k2q_row_ptr.data_ptr());
     params.k2q_q_indices = static_cast<const int32_t*>(k2q_q_indices.data_ptr());
     params.qsplit_indices = static_cast<const int32_t*>(qsplit_indices.data_ptr());
@@ -249,11 +294,9 @@ void sparse_fmha_fwd_forward(SPARSE_FWD_ENTRY_PARAMS) {
     params.total_rows = static_cast<int>(total_rows);
     params.batch = static_cast<int>(batch);
     params.blk_kv = 128;
-    params.page_size = static_cast<int>(page_size);
     params.topk = static_cast<int>(topk);
     params.max_seqlen_q = static_cast<int>(max_seqlen_q);
     params.is_paged = static_cast<int>(is_paged);
-    params.kv_is_nhd = kv_is_nhd ? 1 : 0;
     params.nnz = nnz;
     params.ptr_LSE_temperature_partial = has_temperature
         ? static_cast<float*>(LSE_temperature_partial.data_ptr()) : nullptr;
@@ -267,15 +310,19 @@ void sparse_fmha_fwd_forward(SPARSE_FWD_ENTRY_PARAMS) {
   if constexpr (kDtypeKey == kSparseFwdDispatch_BF16) {
     CHECK_CUDA(Q);
     CHECK_INPUT_TYPE(Q, dl_bfloat16);
-    CHECK_INPUT_AND_TYPE(K, dl_bfloat16);
-    CHECK_INPUT_AND_TYPE(V, dl_bfloat16);
+    CHECK_CUDA(K);
+    CHECK_INPUT_TYPE(K, dl_bfloat16);
+    CHECK_CUDA(V);
+    CHECK_INPUT_TYPE(V, dl_bfloat16);
     auto params = run(static_cast<SparseFwdParams<cutlass::bfloat16_t>*>(nullptr));
     launch_fwd_variant<kQpk, cutlass::bfloat16_t>(params, work_capacity, stream);
   } else if constexpr (kDtypeKey == kSparseFwdDispatch_FP8) {
     CHECK_CUDA(Q);
     CHECK_INPUT_TYPE(Q, dl_float8_e4m3fn);
-    CHECK_INPUT_AND_TYPE(K, dl_float8_e4m3fn);
-    CHECK_INPUT_AND_TYPE(V, dl_float8_e4m3fn);
+    CHECK_CUDA(K);
+    CHECK_INPUT_TYPE(K, dl_float8_e4m3fn);
+    CHECK_CUDA(V);
+    CHECK_INPUT_TYPE(V, dl_float8_e4m3fn);
     auto params = run(static_cast<SparseFwdParams<cutlass::float_e4m3_t>*>(nullptr));
     launch_fwd_variant<kQpk, cutlass::float_e4m3_t>(params, work_capacity, stream);
   } else {

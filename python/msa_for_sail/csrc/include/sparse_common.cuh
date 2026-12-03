@@ -38,6 +38,12 @@ struct SparseFwdParams {
   int64_t q_stride_h;
   const Element_* ptr_K;
   const Element_* ptr_V;
+  int64_t k_stride_page;
+  int64_t k_stride_token;
+  int64_t k_stride_head;
+  int64_t v_stride_page;
+  int64_t v_stride_token;
+  int64_t v_stride_head;
 
   const int32_t* k2q_row_ptr;
   const int32_t* k2q_q_indices;
@@ -69,11 +75,9 @@ struct SparseFwdParams {
   int total_rows;
   int batch;
   int blk_kv;
-  int page_size;
   int topk;
   int max_seqlen_q;
   int is_paged;
-  int kv_is_nhd;
   int64_t nnz;
 };
 

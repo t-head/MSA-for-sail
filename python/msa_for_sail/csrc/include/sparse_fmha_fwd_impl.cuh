@@ -533,31 +533,27 @@ sparse_fmha_fwd_kernel(SparseFwdParams<Element> p) {
   int64_t* lse_base_smem = reinterpret_cast<int64_t*>(edge_smem + 2 * kTileM);
 
   int valid_n = min(kTileN, kv_boundary);
+  const int k_row_stride = static_cast<int>(p.k_stride_token);
+  const int v_row_stride = static_cast<int>(p.v_stride_token);
   const Element* k_row_base;
   const Element* v_row_base;
-  int kv_row_stride;
   if (p.is_paged) {
     int phys = p.kv_indices[p.kv_page_indptr[batch_idx] + kv_block_idx];
-    int64_t page_off;
-    if (p.kv_is_nhd) {
-      page_off = (int64_t)phys * p.page_size * p.num_heads_kv * kHeadDim
-               + (int64_t)head_kv_idx * kHeadDim;
-      kv_row_stride = p.num_heads_kv * kHeadDim;
-    } else {
-      page_off = (int64_t)phys * p.num_heads_kv * p.page_size * kHeadDim
-               + (int64_t)head_kv_idx * p.page_size * kHeadDim;
-      kv_row_stride = kHeadDim;
-    }
-    k_row_base = p.ptr_K + page_off;
-    v_row_base = p.ptr_V + page_off;
+    int64_t k_page_off = (int64_t)phys * p.k_stride_page
+                       + (int64_t)head_kv_idx * p.k_stride_head;
+    int64_t v_page_off = (int64_t)phys * p.v_stride_page
+                       + (int64_t)head_kv_idx * p.v_stride_head;
+    k_row_base = p.ptr_K + k_page_off;
+    v_row_base = p.ptr_V + v_page_off;
   } else {
-    int64_t base_off =
-        (int64_t)(p.cu_seqlens_k[batch_idx] + kv_block_idx * p.blk_kv) *
-            p.num_heads_kv * kHeadDim +
-        (int64_t)head_kv_idx * kHeadDim;
-    k_row_base = p.ptr_K + base_off;
-    v_row_base = p.ptr_V + base_off;
-    kv_row_stride = p.num_heads_kv * kHeadDim;
+    int64_t token_idx =
+        p.cu_seqlens_k[batch_idx] + kv_block_idx * p.blk_kv;
+    int64_t k_base_off = token_idx * p.k_stride_token
+                       + (int64_t)head_kv_idx * p.k_stride_head;
+    int64_t v_base_off = token_idx * p.v_stride_token
+                       + (int64_t)head_kv_idx * p.v_stride_head;
+    k_row_base = p.ptr_K + k_base_off;
+    v_row_base = p.ptr_V + v_base_off;
   }
 
   constexpr int kBlockKGmemStore = kBlockKGmem_v<Element>;
@@ -589,10 +585,10 @@ sparse_fmha_fwd_kernel(SparseFwdParams<Element> p) {
   __syncthreads();
   if constexpr (kQpk > 1) {
     load_kv_aiu<Element, SmemLayoutKV_, GmemTiledCopyKV, kHeadDim, kTileN>(
-        k_row_base, kv_row_stride, valid_n, K_smem);
+        k_row_base, k_row_stride, valid_n, K_smem);
     cutlass::arch::cp_async_fence();
     load_kv_aiu<Element, SmemLayoutKV_, GmemTiledCopyKV, kHeadDim, kTileN>(
-        v_row_base, kv_row_stride, valid_n, V_smem);
+        v_row_base, v_row_stride, valid_n, V_smem);
     cutlass::arch::cp_async_fence();
     gather_q_mtile<Element, kHeadDim, kTileM, kNWarps, kQpk>(
         p, head_kv_idx, q_offset, 0, first_valid_m, edge_info_smem,
@@ -602,10 +598,10 @@ sparse_fmha_fwd_kernel(SparseFwdParams<Element> p) {
         p, head_kv_idx, q_offset, 0, first_valid_m, edge_info_smem,
         q_abs_smem, Q_smem);
     load_kv_aiu<Element, SmemLayoutKV_, GmemTiledCopyKV, kHeadDim, kTileN>(
-        k_row_base, kv_row_stride, valid_n, K_smem);
+        k_row_base, k_row_stride, valid_n, K_smem);
     cutlass::arch::cp_async_fence();
     load_kv_aiu<Element, SmemLayoutKV_, GmemTiledCopyKV, kHeadDim, kTileN>(
-        v_row_base, kv_row_stride, valid_n, V_smem);
+        v_row_base, v_row_stride, valid_n, V_smem);
     cutlass::arch::cp_async_fence();
   }
 
