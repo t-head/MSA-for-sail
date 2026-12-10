@@ -282,11 +282,12 @@ def _get_hgcc_flags(cache_dir, fmha=True):
         "-Xcompiler", "-fPIC",
         "-DUSE_PPU", "-DUSE_AIU=1",
     ]
-    # The sailify compat headers are force-included so converted sources
-    # resolve; the SDK compiler rejects the nvcc-only -Xptxas/-Xcudafe flags.
+    # The native compiler needs the SDK shims. Both compilers need the
+    # SDK-versioned intrinsics, which live in a separate header.
     hgcc_flags += [
         f"-I{_FMHA_VARLEN_DIR / '.ppu_compat'}",
         "-include", "compatible_wrapper.h",
+        "-include", str(_FMHA_VARLEN_DIR / "include" / "ppu_bf16_intrinsics.cuh"),
     ]
     if os.environ.get("GPU_TRACE") is not None:
         hgcc_flags.append("-DGPU_TRACE_ENABLED")
