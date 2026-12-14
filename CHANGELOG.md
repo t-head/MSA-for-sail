@@ -1,5 +1,34 @@
 # MSA CHANGELOG
 
+## [0.1.1+v0.1.2] - 2026-12
+
+### Features
+
+- Sparse prefill accepts non-contiguous flat and paged K/V views, including
+  `kv.split(head_dim, dim=-1)`, when the head dim is dense and the page,
+  token, and head strides are positive, fit in int32, and are 16B-aligned.
+- JIT builds select PPU SDK 2.2 or 2.3 BF16 intrinsics and CUB interfaces
+  (`__hg_`-prefixed builtins and the `sail::cub` namespace) from the SDK
+  version.
+
+### Bug Fixes
+
+- Synchronize the plan kernel before restoring the nosplit plan so every warp
+  has finished reading `split_cost` before `sm_cost` is reset, removing a
+  race in the split/nosplit decision.
+- Force-include the SDK-versioned BF16 intrinsics header on both JIT compile
+  paths so bf16 builds work against SDK 2.3.
+
+### Packaging
+
+- Wheels built from this tag use version `0.1.1+v0.1.2.ppu<sdk>`; builds after
+  it use `0.1.1.dev<distance>+v0.1.2.ppu<sdk>.<sha>`.
+- Building a wheel requires the `0.1.1+v0.1.2` git tag and `hgcc` on `PATH`
+  (or `PPU_SDK` set).
+- The JIT cache does not hash `csrc/.ppu_compat/compatible_wrapper.h`,
+  `plan.cuh`, or `sparse_topk_select.cuh`; run
+  `scripts/clear_fmha_cache.sh --all` after upgrading a warm cache.
+
 ## [0.1.1+v0.1.1] - 2026-12
 
 ### Features
