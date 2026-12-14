@@ -4,7 +4,7 @@ import subprocess
 from setuptools import setup
 
 MSA_SAIL_VERSION = '0.1.1'  # msa_for_sail version
-RELEASE_VERSION = 'v0.1.1'  # Release version
+RELEASE_VERSION = 'v0.1.2'  # Release version
 
 this_dir = os.path.dirname(os.path.abspath(__file__))
 ppu_sdk = os.environ.get('PPU_SDK') or os.environ.get('PPU_HOME') or '/usr/local/PPU_SDK'
