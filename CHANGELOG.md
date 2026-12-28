@@ -1,5 +1,16 @@
 # MSA CHANGELOG
 
+## [0.1.1+v0.1.3] - 2026-12
+
+### Bug Fixes
+
+- Updated the actlize submodule to v1.0.0 to select the correct BF16
+  broadcast builtin for PPU SDK 2.2 and 2.3.
+
+### Packaging
+
+- Wheels built from this tag use version `0.1.1+v0.1.3.ppu<sdk>`.
+
 ## [0.1.1+v0.1.2] - 2026-12
 
 ### Features
