@@ -107,6 +107,7 @@ jobs:
       tag_version: ${{ inputs.tag_version || '' }}
       build_command: |
         ${{ inputs.build_command || 'unset PIP_INDEX_URL
+        pip config set global.index-url https://mirrors.aliyun.com/pypi/simple/
         git config --global --unset-all url.https://ai-gerrit.eng.t-head.cn/Public/Github/.insteadOf 2>/dev/null || true
         git config --global --add safe.directory "*"
         source /usr/local/PPU_SDK/envsetup.sh || true

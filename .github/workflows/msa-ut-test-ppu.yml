@@ -31,7 +31,7 @@ permissions:
   contents: read
 
 env:
-  SAIL_IMAGE: download.t-head.cn/docker_release/pytorch:sdk2.2.0-2.10.0-ubuntu24.04-hggcrt3-py312-20261005
+  SAIL_IMAGE: download.t-head.cn/docker_release/pytorch:2.14.1-ubuntu24.04-hggcrt3-py312-sdk2.2.2
 
 jobs:
   build-test:
@@ -94,6 +94,7 @@ jobs:
             esac
             # Fix: image bakes in PIP_INDEX_URL pointing to unreachable internal server
             unset PIP_INDEX_URL
+            pip config set global.index-url https://mirrors.aliyun.com/pypi/simple/
             # Fix: image bakes in git insteadOf redirecting github.com to unreachable internal gerrit
             git config --global --unset-all url.https://ai-gerrit.eng.t-head.cn/Public/Github/.insteadOf 2>/dev/null || true
             git config --global --add safe.directory '*'
