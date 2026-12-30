@@ -240,7 +240,7 @@ struct Sm80FmhaLoadCpAsync {
             + k;
 
         Element* smem_dst = reinterpret_cast<Element*>(&sQ_grouped(m + tile_m * k));
-        cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::Global>(
+        cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::ReadOnly>(
             smem_dst, gmem_src);
       }
     } else {
@@ -256,7 +256,7 @@ struct Sm80FmhaLoadCpAsync {
           + k;
 
         Element* smem_dst = reinterpret_cast<Element*>(&sQ(m, k));
-        cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::Global>(
+        cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::ReadOnly>(
             smem_dst, gmem_src);
       }
     }
@@ -318,7 +318,7 @@ struct Sm80FmhaLoadCpAsync {
             + k;
 
           Element* smem_dst = reinterpret_cast<Element*>(&sK(n, k, stage));
-          cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::Global>(
+          cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::ReadOnly>(
               smem_dst, gmem_src);
         }
       } else {
@@ -370,7 +370,7 @@ struct Sm80FmhaLoadCpAsync {
             + k;
 
           Element* smem_dst = reinterpret_cast<Element*>(&sK(n, k, stage));
-          cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::Global>(
+          cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::ReadOnly>(
               smem_dst, gmem_src);
         }
       }
@@ -387,7 +387,7 @@ struct Sm80FmhaLoadCpAsync {
           + k;
 
         Element* smem_dst = reinterpret_cast<Element*>(&sK(n, k, stage));
-        cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::Global>(
+        cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::ReadOnly>(
             smem_dst, gmem_src);
       }
     }
@@ -443,7 +443,7 @@ struct Sm80FmhaLoadCpAsync {
             + d;
 
           Element* smem_dst = reinterpret_cast<Element*>(&sV(d, n, stage));
-          cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::Global>(
+          cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::ReadOnly>(
               smem_dst, gmem_src);
         }
       } else {
@@ -481,7 +481,7 @@ struct Sm80FmhaLoadCpAsync {
             + d;
 
           Element* smem_dst = reinterpret_cast<Element*>(&sV(d, n, stage));
-          cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::Global>(
+          cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::ReadOnly>(
               smem_dst, gmem_src);
         }
       }
@@ -497,7 +497,7 @@ struct Sm80FmhaLoadCpAsync {
           + kv_head_idx * get<2, 1>(params.layout_V.stride());
 
         Element* smem_dst = reinterpret_cast<Element*>(&sV(d, n, stage));
-        cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::Global>(
+        cutlass::arch::cp_async<16, cutlass::arch::CacheOperation::ReadOnly>(
             smem_dst, gmem_src);
       }
     }

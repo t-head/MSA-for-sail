@@ -295,7 +295,7 @@ __device__ __forceinline__ void issue_q_gather(
     int blk = ((c % kBlockKGmem) / kVecElems) ^ (m % 8);
     int dst = (c / kBlockKGmem) * kCubeStride + m * kBlockKGmem +
               blk * kVecElems + (c % kVecElems);
-    cutlass::arch::cp_async_zfill<kVecBytes, cutlass::arch::CacheOperation::Global>(
+    cutlass::arch::cp_async_zfill<kVecBytes, cutlass::arch::CacheOperation::ReadOnly>(
         Q_smem + dst, q_src, row_valid);
   }
 #else
@@ -352,7 +352,7 @@ __device__ __forceinline__ void issue_q_gather(
     const int w = edge[i];
     const bool row_valid = (w & 1);
     const int64_t q_local = row_valid ? (w >> 2) : 0;
-    cutlass::arch::cp_async_zfill<kVecBytes, cutlass::arch::CacheOperation::Global>(
+    cutlass::arch::cp_async_zfill<kVecBytes, cutlass::arch::CacheOperation::ReadOnly>(
         Q_smem + dst_base + i * (kLinesPerStep * 4 * 16),
         q_col + q_local * p.q_stride_n, row_valid);
   }
